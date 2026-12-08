@@ -1,10 +1,12 @@
 package com.f4.fqs.javaSdk.utils;
 
 import com.f4.fqs.javaSdk.exception.FQSException;
+import com.f4.fqs.javaSdk.exception.FQSExceptions;
 import com.f4.fqs.javaSdk.response.FailedResponseBody;
 import com.f4.fqs.javaSdk.response.ResponseBody;
 import com.f4.fqs.javaSdk.response.SuccessResponseBody;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -15,7 +17,9 @@ public class ResponseHandler {
     private final ObjectMapper objectMapper;
 
     public ResponseHandler() {
-        this.objectMapper = new ObjectMapper();
+        // 서버가 응답에 필드를 더해도(예: 예상 대기 시간) 예전 SDK 가 깨지지 않게 모르는 필드는 무시해요.
+        this.objectMapper = new ObjectMapper()
+                .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     }
 
     /**
@@ -30,17 +34,17 @@ public class ResponseHandler {
             if (status >= 200 && status < 300) {
                 throw new FQSException(status, "FQS returned an empty response");
             }
-            throw new FQSException(status, describeStatus(status));
+            throw FQSExceptions.of(status, null, describeStatus(status));
         }
 
         JsonNode jsonNode = parseJson(status, body);
         ResponseBody<T> responseBodyObj = extractData(status, jsonNode, typeReference);
         if (responseBodyObj instanceof FailedResponseBody failedResponse) {
-            throw new FQSException(status, failedResponse.getCode(),
-                    "Error [" + failedResponse.getCode() + "]: " + failedResponse.getMsg(), null);
+            throw FQSExceptions.of(status, failedResponse.getCode(),
+                    "Error [" + failedResponse.getCode() + "]: " + failedResponse.getMsg());
         }
         if (status < 200 || status >= 300) {
-            throw new FQSException(status, describeStatus(status));
+            throw FQSExceptions.of(status, null, describeStatus(status));
         }
         return (SuccessResponseBody<T>) responseBodyObj;
     }

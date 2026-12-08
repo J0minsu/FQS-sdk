@@ -116,9 +116,9 @@ public class FQSSdkExample {
      * Retrieve the rank of a specific item in the queue.
      *
      * @param identifier The unique identifier of the item.
-     * @return The rank of the specified item.
+     * @return WAITING with the number of people ahead and when to ask again, or ADMITTED.
      */
-    public Long getQueueRank(UUID identifier) {
+    public QueueRank getQueueRank(UUID identifier) {
         // TODO: Add your custom logic here (e.g., check if the item exists)
         return fqsSdk.retrieveQueueRank(identifier); // Retrieve the rank of the specific item
     }
@@ -126,6 +126,14 @@ public class FQSSdkExample {
 ```
 - 위 처럼 FQSSdk 인터페이스를 주입받아 쉽게 사용할 수 있습니다.
 - FQSSdk 전/후로 각자에 맞는 비즈니스 로직을 추가해서 다양하게 사용 가능합니다.
+
+### 입장 기다리기와 에러 처리
+- `retrieveQueueRank`는 `QueueRank{status, rank, pollAfterSeconds}`를 돌려줘요. `status`는 `WAITING` 또는 `ADMITTED`, `rank`는 앞에 있는 사람 수, `pollAfterSeconds`는 다음 조회까지 기다릴 초예요 (앞쪽 2초, 1,000명까지 5초, 그 뒤 10초).
+- `awaitAdmission(identifier, timeout[, onUpdate])`이 `pollAfterSeconds`를 따라 대신 폴링해 줘요. 호출한 스레드를 막으니 작업 스레드에서 부르세요. 시간이 지나면 `FQSTimeoutException`을 던져요 (대기열에서 빠진 건 아니에요).
+- 모든 에러는 `FQSException`이고 `getStatusCode()`, `getErrorCode()`로 원인을 볼 수 있어요. 하위 타입으로 사유를 나눠요:
+  - `FQSAuthException`: 401/403. secretKey가 없거나 이 큐의 키가 아니에요 (큐가 닫혀도 이렇게 와요).
+  - `FQSQueueClosedException`: 큐가 없거나 끝났거나 지금은 받지 않아요 (QUEUE_004, 005, 008).
+  - `FQSRateLimitedException`: 대기열이 가득 찼거나 요청이 많아요 (QUEUE_006, 429). 잠시 뒤 다시 시도하세요.
 
 ## ❤️ 기여하기
 - FQS-sdk에 기여하고 싶으신가요? 다음 단계를 따라주세요 :)

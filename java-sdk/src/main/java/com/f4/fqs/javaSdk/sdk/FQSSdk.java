@@ -1,7 +1,11 @@
 package com.f4.fqs.javaSdk.sdk;
 
+import com.f4.fqs.javaSdk.response.QueueRank;
+
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * FQSSdk provides a set of functionalities to interact with a queue system.
@@ -29,12 +33,32 @@ public interface FQSSdk {
     List<String> dequeue(Integer size);
 
     /**
-     * Retrieves the rank of a specific item in the queue.
+     * Retrieves the current status of a specific item in the queue.
      *
-     * @param identifier The unique identifier of the item whose rank is to be retrieved.
-     * @return The number of people ahead of the item (0 = next in line).
-     * @throws com.f4.fqs.javaSdk.exception.FQSException with error code QUEUE_003 if the item was already admitted,
-     *         or QUEUE_001 if it is not in the queue.
+     * @param identifier The identifier returned by {@link #enqueue()}.
+     * @return {@code WAITING} with the number of people ahead (0 = next in line), or {@code ADMITTED}.
+     *         {@code pollAfterSeconds} tells how long to wait before asking again.
+     * @throws com.f4.fqs.javaSdk.exception.FQSException with error code QUEUE_001 if the item is not in the queue.
      */
-    Long retrieveQueueRank(UUID identifier);
+    QueueRank retrieveQueueRank(UUID identifier);
+
+    /**
+     * Polls {@link #retrieveQueueRank(UUID)} until the item is admitted, waiting {@code pollAfterSeconds}
+     * between calls as the server suggests. This blocks the calling thread, so use it from a worker thread,
+     * not from a request-handling thread of a busy server.
+     *
+     * @param identifier The identifier returned by {@link #enqueue()}.
+     * @param timeout    How long to wait in total.
+     * @return The final {@code ADMITTED} status.
+     * @throws com.f4.fqs.javaSdk.exception.FQSTimeoutException if not admitted within the timeout (still in line).
+     */
+    default QueueRank awaitAdmission(UUID identifier, Duration timeout) {
+        return awaitAdmission(identifier, timeout, null);
+    }
+
+    /**
+     * Same as {@link #awaitAdmission(UUID, Duration)}, calling {@code onUpdate} with every status received
+     * (for example to show the current rank to the user).
+     */
+    QueueRank awaitAdmission(UUID identifier, Duration timeout, Consumer<QueueRank> onUpdate);
 }
