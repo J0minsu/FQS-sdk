@@ -15,6 +15,9 @@ import org.springframework.context.annotation.Configuration;
 @Configuration // Indicates that this class contains Spring bean definitions
 public class FQSConfig {
 
+    @Value("${f4.fqs.serverUrl}") // FQS gateway URL
+    private String serverUrl;
+
     @Value("${f4.fqs.secretKey}") // Injects the secret key from application properties
     private String secretKey;
 
@@ -35,6 +38,6 @@ public class FQSConfig {
     @Bean // Indicates that this method returns a Spring bean
     public FQSSdk fqsSdk() {
         // Creates an instance of FQSSdkImpl using the FQSSdkConfig with injected properties
-        return new FQSSdkImpl(FQSSdkConfig.getInstance(secretKey, queueName));
+        return new FQSSdkImpl(FQSSdkConfig.getInstance(serverUrl, secretKey, queueName));
     }
 }
