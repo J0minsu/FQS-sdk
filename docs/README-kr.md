@@ -30,6 +30,9 @@ dependencies {
 @Configuration
 public class FQSConfig {
 
+    @Value("${f4.fqs.serverUrl}")
+    private String serverUrl;
+
     @Value("${f4.fqs.secretKey}")
     private String secretKey;
 
@@ -50,7 +53,7 @@ public class FQSConfig {
     @Bean
     public FQSSdk fqsSdk() {
         // Creates an instance of FQSSdkImpl using the FQSSdkConfig with injected properties
-        return new FQSSdkImpl(FQSSdkConfig.getInstance(secretKey, queueName));
+        return new FQSSdkImpl(FQSSdkConfig.getInstance(serverUrl, secretKey, queueName));
     }
 }
 ```
@@ -66,11 +69,15 @@ public class FQSConfig {
 ```yaml
 f4:
   fqs:
+    serverUrl: ${FQS_SERVER_URL} # FQS gateway URL (default: http://localhost:19091)
     secretKey: ${SECRET_KEY} # Please enter the issued secret key here
+    # connectTimeout: 3s  # optional (default 3s)
+    # requestTimeout: 5s  # optional (default 5s)
     queueName: ${QUEUE_NAME} # Please enter the name of the queue you created
 ```
 > application.properties
 ```properties
+f4.fqs.serverUrl=${FQS_SERVER_URL} # FQS gateway URL (default: http://localhost:19091)
 f4.fqs.secretKey=${SECRET_KEY} # Please enter the issued secret key here
 f4.fqs.queueName=${QUEUE_NAME} # Please enter the name of the queue you created
 ```

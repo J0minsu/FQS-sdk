@@ -1,9 +1,17 @@
 package com.f4.fqs.springSdk.constants;
 
+import java.time.Duration;
+
 public interface FQSConstants {
 
   String SECRET_KEY = "X-Secret-Key";
-  String FQS_SERVER_URL = "http://localhost:19091";
+
+  // 서버 주소를 따로 주지 않으면 쓰는 기본값이에요 (로컬 개발용). 운영에서는 f4.fqs.server-url 로 지정해요.
+  String DEFAULT_SERVER_URL = "http://localhost:19091";
+
+  // 타임아웃 기본값. FQS 가 느려져도 고객 서비스의 스레드가 무한정 묶이지 않게 해요.
+  Duration DEFAULT_CONNECT_TIMEOUT = Duration.ofSeconds(3);
+  Duration DEFAULT_REQUEST_TIMEOUT = Duration.ofSeconds(5);
 
   // HEADER TYPE
   String CONTENT_TYPE = "Content-Type";
@@ -24,4 +32,5 @@ public interface FQSConstants {
   String QUEUE_NAME = "queueName";
   String SIZE = "size";
   String IDENTIFIER = "identifier";
+
 }

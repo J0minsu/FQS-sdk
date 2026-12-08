@@ -6,7 +6,6 @@ import com.f4.fqs.springSdk.response.SuccessResponseBody;
 import com.f4.fqs.springSdk.utils.UrlBuilder;
 import com.f4.fqs.springSdk.utils.FQSHttpClient;
 import com.fasterxml.jackson.core.type.TypeReference;
-import jakarta.annotation.Nullable;
 
 import java.net.http.HttpResponse;
 import java.util.List;
@@ -23,14 +22,15 @@ public class FQSSdkImpl implements FQSSdk {
     public FQSSdkImpl(FQSSdkConfig fqsSdkConfig) {
         this.fqsSdkConfig = fqsSdkConfig;
         this.responseHandler = new ResponseHandler();
-        this.fqsHttpClient = new FQSHttpClient();
+        this.fqsHttpClient = fqsSdkConfig.getHttpClient();
     }
 
     @Override
     public String enqueue() {
-        String responseBody = sendRequestWithResponse(ENQUEUE_ENDPOINT, POST, null);
+        HttpResponse<String> responseBody = sendRequestWithResponse(ENQUEUE_ENDPOINT, POST, null);
         SuccessResponseBody<String> successResponse =
-                responseHandler.handleResponse(responseBody, new TypeReference<>() {});
+                responseHandler.handleResponse(responseBody, new TypeReference<>() {
+                });
         return successResponse.getData();
     }
 
@@ -40,9 +40,10 @@ public class FQSSdkImpl implements FQSSdk {
                 .param(SIZE, size.toString())
                 .build();
 
-        String responseBody = sendRequestWithResponse(url, POST, null);
+        HttpResponse<String> responseBody = sendRequestWithResponse(url, POST, null);
         SuccessResponseBody<List<String>> successResponse =
-                responseHandler.handleResponse(responseBody, new TypeReference<>() {});
+                responseHandler.handleResponse(responseBody, new TypeReference<>() {
+                });
         return successResponse.getData();
     }
 
@@ -52,15 +53,15 @@ public class FQSSdkImpl implements FQSSdk {
                 .param(IDENTIFIER, identifier.toString())
                 .build();
 
-        String responseBody = sendRequestWithResponse(url, GET, null);
+        HttpResponse<String> responseBody = sendRequestWithResponse(url, GET, null);
         SuccessResponseBody<Long> successResponse =
-                responseHandler.handleResponse(responseBody, new TypeReference<>() {});
+                responseHandler.handleResponse(responseBody, new TypeReference<>() {
+                });
         return successResponse.getData();
     }
 
-    private String sendRequestWithResponse(String path, String method, @Nullable String requestBody) {
-        HttpResponse<String> response = fqsHttpClient
+    private HttpResponse<String> sendRequestWithResponse(String path, String method, String requestBody) {
+        return fqsHttpClient
                 .sendHttpRequest(fqsSdkConfig.getEndpointUrl() + path, method, requestBody, fqsSdkConfig.getSecretKey());
-        return response.body();
     }
 }
