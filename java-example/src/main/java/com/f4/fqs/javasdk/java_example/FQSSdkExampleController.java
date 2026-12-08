@@ -1,5 +1,6 @@
 package com.f4.fqs.javasdk.java_example;
 
+import com.f4.fqs.javaSdk.response.QueueRank;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -43,11 +44,11 @@ public class FQSSdkExampleController {
      * Retrieve the rank of a specific item in the queue.
      *
      * @param identifier The unique identifier of the item.
-     * @return The rank of the specified item.
+     * @return WAITING with the number of people ahead and when to ask again, or ADMITTED.
      */
     @GetMapping("/rank/{identifier}")
-    public ResponseEntity<Long> getQueueRank(@PathVariable UUID identifier) {
-        Long rank = fqsSdkExample.getQueueRank(identifier);
+    public ResponseEntity<QueueRank> getQueueRank(@PathVariable UUID identifier) {
+        QueueRank rank = fqsSdkExample.getQueueRank(identifier);
         return ResponseEntity.ok(rank);
     }
 }

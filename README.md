@@ -117,9 +117,9 @@ public class FQSSdkExample {
      * Retrieve the rank of a specific item in the queue.
      *
      * @param identifier The unique identifier of the item.
-     * @return The rank of the specified item.
+     * @return WAITING with the number of people ahead and when to ask again, or ADMITTED.
      */
-    public Long getQueueRank(UUID identifier) {
+    public QueueRank getQueueRank(UUID identifier) {
         // TODO: Add your custom logic here (e.g., check if the item exists)
         return fqsSdk.retrieveQueueRank(identifier); // Retrieve the rank of the specific item
     }
@@ -127,6 +127,14 @@ public class FQSSdkExample {
 ```
 - You can easily use the FQSSdk interface as shown above.
 - Feel free to add your own business logic before and after using FQSSdk for diverse functionalities.
+
+### Waiting for admission and handling errors
+- `retrieveQueueRank` returns `QueueRank{status, rank, pollAfterSeconds}`. `status` is `WAITING` or `ADMITTED`, `rank` is the number of people ahead, and `pollAfterSeconds` is how long to wait before asking again (2s near the front, 5s up to 1,000, 10s beyond).
+- `awaitAdmission(identifier, timeout[, onUpdate])` polls for you, following `pollAfterSeconds`. It blocks the calling thread, so call it from a worker thread. It throws `FQSTimeoutException` if the timeout passes (the user is still in line).
+- Every error is an `FQSException` with `getStatusCode()` and `getErrorCode()`. Subtypes tell the reason apart:
+  - `FQSAuthException`: 401/403. The secret key is missing or not valid for this queue (or the queue was closed).
+  - `FQSQueueClosedException`: the queue does not exist, has ended, or is not accepting right now (QUEUE_004, 005, 008).
+  - `FQSRateLimitedException`: the queue is full or too many requests (QUEUE_006, 429). Retry later.
 
 ## ❤️ Contributing
 - Interested in contributing to FQS-sdk? Follow these steps :)

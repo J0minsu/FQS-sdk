@@ -1,5 +1,6 @@
 package com.f4.fqs.javasdk.java_example;
 
+import com.f4.fqs.javaSdk.response.QueueRank;
 import com.f4.fqs.javaSdk.sdk.FQSSdk;
 import org.springframework.stereotype.Service;
 
@@ -40,9 +41,9 @@ public class FQSSdkExample {
      * Retrieve the rank of a specific item in the queue.
      *
      * @param identifier The unique identifier of the item.
-     * @return The rank of the specified item.
+     * @return WAITING with the number of people ahead and when to ask again, or ADMITTED.
      */
-    public Long getQueueRank(UUID identifier) {
+    public QueueRank getQueueRank(UUID identifier) {
         // TODO: Add your custom logic here (e.g., check if the item exists)
         return fqsSdk.retrieveQueueRank(identifier); // Retrieve the rank of the specific item
     }

@@ -1,6 +1,10 @@
 package com.f4.fqs.javaSdk.config;
 
+import com.f4.fqs.javaSdk.exception.FQSAuthException;
 import com.f4.fqs.javaSdk.exception.FQSException;
+import com.f4.fqs.javaSdk.exception.FQSQueueClosedException;
+import com.f4.fqs.javaSdk.exception.FQSRateLimitedException;
+import com.f4.fqs.javaSdk.response.QueueRank;
 import com.f4.fqs.javaSdk.sdk.FQSSdkImpl;
 import org.junit.jupiter.api.Test;
 
@@ -75,7 +79,7 @@ class FQSSdkConfigTest {
             FQSSdkImpl sdk = new FQSSdkImpl(config(server));
 
             assertThatThrownBy(() -> sdk.retrieveQueueRank(UUID.randomUUID()))
-                    .isInstanceOfSatisfying(FQSException.class, e -> {
+                    .isInstanceOfSatisfying(FQSAuthException.class, e -> {
                         assertThat(e.getStatusCode()).isEqualTo(403);
                         assertThat(e.getErrorCode()).isNull();
                         assertThat(e.getMessage()).contains("secret key is not valid");
@@ -85,11 +89,35 @@ class FQSSdkConfigTest {
 
     @Test
     void 서버_에러_응답의_코드와_메시지를_그대로_전달한다() throws Exception {
+        try (FakeFqsServer server = new FakeFqsServer()
+                .on("/42/queue/ranks", ex -> json(ex, 400, NOT_IN_QUEUE))
+                .on("/42/queue/consume", ex -> json(ex, 400,
+                        "{\"success\":\"false\",\"code\":\"QUEUE_007\",\"msg\":\"한 번에 입장시킬 수 있는 인원을 넘었습니다\"}"))) {
+
+            FQSSdkImpl sdk = new FQSSdkImpl(config(server));
+
+            assertThatThrownBy(() -> sdk.dequeue(5000))
+                    .isExactlyInstanceOf(FQSException.class)
+                    .satisfies(e -> {
+                        FQSException fe = (FQSException) e;
+                        assertThat(fe.getStatusCode()).isEqualTo(400);
+                        assertThat(fe.getErrorCode()).isEqualTo("QUEUE_007");
+                        assertThat(fe.getMessage()).contains("QUEUE_007");
+                    });
+        }
+    }
+
+    @Test
+    void 순번은_상태_객체로_받고_서버가_필드를_더해도_깨지지_않는다() throws Exception {
+        UUID waiting = UUID.randomUUID();
         UUID admitted = UUID.randomUUID();
         try (FakeFqsServer server = new FakeFqsServer()
                 .on("/42/queue/ranks", ex -> {
-                    if (ex.getRequestURI().getQuery().contains(admitted.toString())) {
-                        json(ex, 409, "{\"success\":\"false\",\"code\":\"QUEUE_003\",\"msg\":\"이미 입장 처리된 사용자입니다\"}");
+                    String q = ex.getRequestURI().getQuery();
+                    if (q.contains(waiting.toString())) {
+                        json(ex, 200, "{\"success\":\"true\",\"data\":{\"status\":\"WAITING\",\"rank\":250,\"pollAfterSeconds\":5,\"estimatedWaitSeconds\":40}}");
+                    } else if (q.contains(admitted.toString())) {
+                        json(ex, 200, "{\"success\":\"true\",\"data\":{\"status\":\"ADMITTED\",\"rank\":0,\"pollAfterSeconds\":0}}");
                     } else {
                         json(ex, 400, NOT_IN_QUEUE);
                     }
@@ -97,12 +125,28 @@ class FQSSdkConfigTest {
 
             FQSSdkImpl sdk = new FQSSdkImpl(config(server));
 
-            assertThatThrownBy(() -> sdk.retrieveQueueRank(admitted))
-                    .isInstanceOfSatisfying(FQSException.class, e -> {
-                        assertThat(e.getStatusCode()).isEqualTo(409);
-                        assertThat(e.getErrorCode()).isEqualTo("QUEUE_003");
-                        assertThat(e.getMessage()).contains("QUEUE_003");
-                    });
+            QueueRank w = sdk.retrieveQueueRank(waiting);
+            assertThat(w.getStatus()).isEqualTo(QueueRank.Status.WAITING);
+            assertThat(w.getRank()).isEqualTo(250L);
+            assertThat(w.getPollAfterSeconds()).isEqualTo(5);
+            assertThat(sdk.retrieveQueueRank(admitted).isAdmitted()).isTrue();
+            assertThat(sdk.awaitAdmission(admitted, Duration.ofSeconds(1)).isAdmitted()).isTrue();
+        }
+    }
+
+    @Test
+    void 거절_사유별로_예외_타입이_나뉜다() throws Exception {
+        try (FakeFqsServer server = new FakeFqsServer()
+                .on("/42/queue/ranks", ex -> json(ex, 400, NOT_IN_QUEUE))
+                .on("/42/queue/add", ex -> json(ex, 429,
+                        "{\"success\":\"false\",\"code\":\"QUEUE_006\",\"msg\":\"대기열이 가득 찼습니다\"}"))
+                .on("/42/queue/consume", ex -> json(ex, 409,
+                        "{\"success\":\"false\",\"code\":\"QUEUE_008\",\"msg\":\"지금은 입장 처리를 할 수 없는 대기열입니다\"}"))) {
+
+            FQSSdkImpl sdk = new FQSSdkImpl(config(server));
+
+            assertThatThrownBy(sdk::enqueue).isInstanceOf(FQSRateLimitedException.class);
+            assertThatThrownBy(() -> sdk.dequeue(1)).isInstanceOf(FQSQueueClosedException.class);
         }
     }
 

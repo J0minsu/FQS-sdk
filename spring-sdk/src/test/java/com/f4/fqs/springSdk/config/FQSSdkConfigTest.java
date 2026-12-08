@@ -1,6 +1,10 @@
 package com.f4.fqs.springSdk.config;
 
+import com.f4.fqs.springSdk.exception.FQSAuthException;
 import com.f4.fqs.springSdk.exception.FQSException;
+import com.f4.fqs.springSdk.exception.FQSQueueClosedException;
+import com.f4.fqs.springSdk.exception.FQSRateLimitedException;
+import com.f4.fqs.springSdk.response.QueueRank;
 import com.f4.fqs.springSdk.sdk.FQSSdkImpl;
 import org.junit.jupiter.api.Test;
 
@@ -73,23 +77,40 @@ class FQSSdkConfigTest {
             FQSSdkImpl sdk = new FQSSdkImpl(new FQSSdkConfig(properties(server.url())));
 
             assertThatThrownBy(() -> sdk.retrieveQueueRank(UUID.randomUUID()))
-                    .isInstanceOfSatisfying(FQSException.class, e -> assertThat(e.getStatusCode()).isEqualTo(401));
+                    .isInstanceOfSatisfying(FQSAuthException.class, e -> assertThat(e.getStatusCode()).isEqualTo(401));
         }
     }
 
     @Test
-    void 이미_입장한_대기표는_에러_코드로_구분할_수_있다() throws Exception {
+    void 순번은_상태_객체로_받는다() throws Exception {
         AtomicInteger calls = new AtomicInteger();
         try (FakeFqsServer server = new FakeFqsServer()
                 .on("/42/queue/ranks", ex -> {
                     if (calls.getAndIncrement() == 0) json(ex, 400, NOT_IN_QUEUE);
-                    else json(ex, 409, "{\"success\":\"false\",\"code\":\"QUEUE_003\",\"msg\":\"이미 입장 처리된 사용자입니다\"}");
+                    else json(ex, 200, "{\"success\":\"true\",\"data\":{\"status\":\"WAITING\",\"rank\":1500,\"pollAfterSeconds\":10,\"estimatedWaitSeconds\":90}}");
                 })) {
 
             FQSSdkImpl sdk = new FQSSdkImpl(new FQSSdkConfig(properties(server.url())));
 
-            assertThatThrownBy(() -> sdk.retrieveQueueRank(UUID.randomUUID()))
-                    .isInstanceOfSatisfying(FQSException.class, e -> assertThat(e.getErrorCode()).isEqualTo("QUEUE_003"));
+            QueueRank rank = sdk.retrieveQueueRank(UUID.randomUUID());
+            assertThat(rank.getStatus()).isEqualTo(QueueRank.Status.WAITING);
+            assertThat(rank.getRank()).isEqualTo(1500L);
+            assertThat(rank.getPollAfterSeconds()).isEqualTo(10);
+        }
+    }
+
+    @Test
+    void 닫힌_큐와_가득_찬_큐는_예외_타입으로_구분한다() throws Exception {
+        try (FakeFqsServer server = new FakeFqsServer()
+                .on("/42/queue/ranks", ex -> json(ex, 400, NOT_IN_QUEUE))
+                .on("/42/queue/add", ex -> json(ex, 409, "{\"success\":\"false\",\"code\":\"QUEUE_005\",\"msg\":\"지금은 대기열에 들어갈 수 없습니다\"}"))
+                .on("/42/queue/consume", ex -> json(ex, 429, "{\"success\":\"false\",\"code\":\"QUEUE_006\",\"msg\":\"가득\"}"))) {
+
+            FQSSdkImpl sdk = new FQSSdkImpl(new FQSSdkConfig(properties(server.url())));
+
+            assertThatThrownBy(sdk::enqueue)
+                    .isInstanceOfSatisfying(FQSQueueClosedException.class, e -> assertThat(e.getErrorCode()).isEqualTo("QUEUE_005"));
+            assertThatThrownBy(() -> sdk.dequeue(1)).isInstanceOf(FQSRateLimitedException.class);
         }
     }
 
