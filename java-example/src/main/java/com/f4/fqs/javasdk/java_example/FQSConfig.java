@@ -21,14 +21,14 @@ public class FQSConfig {
     @Value("${f4.fqs.secretKey}") // Injects the secret key from application properties
     private String secretKey;
 
-    @Value("${f4.fqs.queueName}") // Injects the queue name from application properties
-    private String queueName;
+    @Value("${f4.fqs.queueId}") // Injects the queueId returned when the queue was created
+    private long queueId;
 
     /**
      * Creates a bean of type FQSSdk.
      *
      * This method initializes an instance of FQSSdkImpl by using the configuration
-     * values (secretKey and queueName) injected from the application properties.
+     * values (secretKey and queueId) injected from the application properties.
      *
      * The FQSSdkImpl is initialized with a singleton instance of FQSSdkConfig,
      * ensuring that the SDK is properly configured for use throughout the application.
@@ -38,6 +38,6 @@ public class FQSConfig {
     @Bean // Indicates that this method returns a Spring bean
     public FQSSdk fqsSdk() {
         // Creates an instance of FQSSdkImpl using the FQSSdkConfig with injected properties
-        return new FQSSdkImpl(FQSSdkConfig.getInstance(serverUrl, secretKey, queueName));
+        return new FQSSdkImpl(FQSSdkConfig.getInstance(serverUrl, secretKey, queueId));
     }
 }

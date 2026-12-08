@@ -23,8 +23,8 @@ public interface FQSSdk {
     /**
      * Consumes items from the queue.
      *
-     * @param size The number of items to consume. If null, the default value will be used.
-     * @return A list of consumed items.
+     * @param size The number of items to consume (1 to 1,000). If null, the server default (1) is used.
+     * @return A list of consumed items, oldest first.
      */
     List<String> dequeue(Integer size);
 
@@ -32,7 +32,9 @@ public interface FQSSdk {
      * Retrieves the rank of a specific item in the queue.
      *
      * @param identifier The unique identifier of the item whose rank is to be retrieved.
-     * @return The rank of the specified item.
+     * @return The number of people ahead of the item (0 = next in line).
+     * @throws com.f4.fqs.springSdk.exception.FQSException with error code QUEUE_003 if the item was already admitted,
+     *         or QUEUE_001 if it is not in the queue.
      */
     Long retrieveQueueRank(UUID identifier);
 }

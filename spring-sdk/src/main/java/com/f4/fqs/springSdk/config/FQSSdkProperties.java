@@ -13,7 +13,8 @@ public class FQSSdkProperties {
     /** FQS 게이트웨이 주소. 예: https://fqs.example.com */
     private String serverUrl = DEFAULT_SERVER_URL;
     private String secretKey;
-    private String queueName;
+    /** 큐 생성 응답의 queueId */
+    private Long queueId;
     /** 연결 타임아웃 (기본 3초) */
     private Duration connectTimeout = DEFAULT_CONNECT_TIMEOUT;
     /** 요청 하나의 응답 타임아웃 (기본 5초) */
@@ -28,12 +29,12 @@ public class FQSSdkProperties {
         this.serverUrl = serverUrl;
     }
 
-    public String getQueueName() {
-        return queueName;
+    public Long getQueueId() {
+        return queueId;
     }
 
-    public void setQueueName(String queueName) {
-        this.queueName = queueName;
+    public void setQueueId(Long queueId) {
+        this.queueId = queueId;
     }
 
     public String getSecretKey() {
