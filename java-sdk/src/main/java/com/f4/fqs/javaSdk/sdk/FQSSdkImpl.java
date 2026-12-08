@@ -36,9 +36,12 @@ public class FQSSdkImpl implements FQSSdk {
 
     @Override
     public List<String> dequeue(Integer size) {
-        String url = UrlBuilder.builder(DEQUEUE_ENDPOINT)
-                .param(SIZE, size.toString())
-                .build();
+        // size 를 비우면 서버 기본값(1명)을 써요.
+        UrlBuilder builder = UrlBuilder.builder(DEQUEUE_ENDPOINT);
+        if (size != null) {
+            builder.param(SIZE, size.toString());
+        }
+        String url = builder.build();
 
         HttpResponse<String> responseBody = sendRequestWithResponse(url, POST, null);
         SuccessResponseBody<List<String>> successResponse =

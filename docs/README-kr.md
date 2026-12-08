@@ -36,14 +36,14 @@ public class FQSConfig {
     @Value("${f4.fqs.secretKey}")
     private String secretKey;
 
-    @Value("${f4.fqs.queueName}")
-    private String queueName;
+    @Value("${f4.fqs.queueId}")
+    private long queueId;
 
     /**
      * Creates a bean of type FQSSdk.
      *
      * This method initializes an instance of FQSSdkImpl by using the configuration
-     * values (secretKey and queueName) injected from the application properties.
+     * values (secretKey and queueId) injected from the application properties.
      *
      * The FQSSdkImpl is initialized with a singleton instance of FQSSdkConfig,
      * ensuring that the SDK is properly configured for use throughout the application.
@@ -53,7 +53,7 @@ public class FQSConfig {
     @Bean
     public FQSSdk fqsSdk() {
         // Creates an instance of FQSSdkImpl using the FQSSdkConfig with injected properties
-        return new FQSSdkImpl(FQSSdkConfig.getInstance(serverUrl, secretKey, queueName));
+        return new FQSSdkImpl(FQSSdkConfig.getInstance(serverUrl, secretKey, queueId));
     }
 }
 ```
@@ -73,13 +73,13 @@ f4:
     secretKey: ${SECRET_KEY} # Please enter the issued secret key here
     # connectTimeout: 3s  # optional (default 3s)
     # requestTimeout: 5s  # optional (default 5s)
-    queueName: ${QUEUE_NAME} # Please enter the name of the queue you created
+    queueId: ${QUEUE_ID} # 큐를 만들 때 받은 queueId
 ```
 > application.properties
 ```properties
 f4.fqs.serverUrl=${FQS_SERVER_URL} # FQS gateway URL (default: http://localhost:19091)
 f4.fqs.secretKey=${SECRET_KEY} # Please enter the issued secret key here
-f4.fqs.queueName=${QUEUE_NAME} # Please enter the name of the queue you created
+f4.fqs.queueId=${QUEUE_ID} # 큐를 만들 때 받은 queueId
 ```
 
 - 각자의 선호에 맞게 application 파일을 구성하면 됩니다.

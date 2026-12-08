@@ -36,7 +36,8 @@ public class ResponseHandler {
         JsonNode jsonNode = parseJson(status, body);
         ResponseBody<T> responseBodyObj = extractData(status, jsonNode, typeReference);
         if (responseBodyObj instanceof FailedResponseBody failedResponse) {
-            throw new FQSException(status, "Error [" + failedResponse.getCode() + "]: " + failedResponse.getMsg());
+            throw new FQSException(status, failedResponse.getCode(),
+                    "Error [" + failedResponse.getCode() + "]: " + failedResponse.getMsg(), null);
         }
         if (status < 200 || status >= 300) {
             throw new FQSException(status, describeStatus(status));
@@ -49,7 +50,8 @@ public class ResponseHandler {
         JsonNode jsonNode = parseJson(200, responseBody);
         ResponseBody<T> responseBodyObj = extractData(200, jsonNode, typeReference);
         if (responseBodyObj instanceof FailedResponseBody failedResponse) {
-            throw new FQSException(200, "Error [" + failedResponse.getCode() + "]: " + failedResponse.getMsg());
+            throw new FQSException(200, failedResponse.getCode(),
+                    "Error [" + failedResponse.getCode() + "]: " + failedResponse.getMsg(), null);
         }
         return (SuccessResponseBody<T>) responseBodyObj;
     }
@@ -57,9 +59,9 @@ public class ResponseHandler {
     static String describeStatus(int status) {
         return switch (status) {
             case 401 -> "Unauthorized (401): the X-Secret-Key header is missing";
-            case 403 -> "Forbidden (403): the secret key is not valid for this queue. Check secretKey and queueName";
-            case 404 -> "Not found (404): check serverUrl and queueName";
-            case 429 -> "Too many requests (429)";
+            case 403 -> "Forbidden (403): the secret key is not valid for this queue. Check secretKey and queueId (the queue may also be closed)";
+            case 404 -> "Not found (404): check serverUrl and queueId";
+            case 429 -> "Too many requests (429): the queue is full";
             default -> "FQS request failed with HTTP " + status;
         };
     }

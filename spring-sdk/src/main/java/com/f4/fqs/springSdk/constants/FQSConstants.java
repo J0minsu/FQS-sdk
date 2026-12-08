@@ -18,7 +18,6 @@ public interface FQSConstants {
   String APPLICATION_JSON = "application/json";
 
   // ENDPOINT
-  String VALIDATE_ENDPOINT = "/api/queue/validate";
   String QUEUE_MANAGE_ENDPOINT = "queue";
   String ENQUEUE_ENDPOINT = "/add";
   String DEQUEUE_ENDPOINT = "/consume";
@@ -29,8 +28,11 @@ public interface FQSConstants {
   String GET = "GET";
 
   // PARAM
-  String QUEUE_NAME = "queueName";
   String SIZE = "size";
   String IDENTIFIER = "identifier";
+
+  // ERROR CODE
+  String NOT_IN_QUEUE_ERROR = "QUEUE_001";
+  String ALREADY_ADMITTED_ERROR = "QUEUE_003";
 
 }
