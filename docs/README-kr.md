@@ -3,6 +3,7 @@
 - Java-sdk는 Java 17 버전으로 작성되었습니다.
 - Spring-sdk는 Java 17, Spring Boot 3.3.4 버전으로 작성되었습니다.
 - SDK 자체에서 외부 의존성에 대해 격리하고자 최대한 적은 의존성으로 구현되었습니다.
+- 이 프로젝트는 kimgunwooo님과 F4 팀이 함께 만든 팀 프로젝트([원본 레포](https://github.com/kimgunwooo/FQS-sdk))에서 출발했고, 지금은 J0minsu가 이어서 개인적으로 개선하고 있습니다.
 
 ## 🏃‍♂️‍➡️ 시작하기
 - 먼저 FQS 서비스를 통해서 대기열을 생성합니다.

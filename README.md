@@ -3,6 +3,7 @@
 - The Java SDK is written for Java version 17.
 - The Spring SDK is implemented for Java version 17 and Spring Boot version 3.3.4.
 - To isolate external dependencies, the SDK has been implemented with minimal dependencies.
+- This project started as a team project by kimgunwooo and the F4 team ([original repo](https://github.com/kimgunwooo/FQS-sdk)), and is now being continued and improved personally by J0minsu.
 - 한국어 버전은 [여기](https://github.com/J0minsu/FQS-sdk/blob/master/docs/README-kr.md)
 
 ## 🏃‍♂️‍➡️ Getting Started
