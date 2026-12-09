@@ -1,2 +1,1 @@
-com.f4.fqs.springSdk.config.FQSSdkConfig
-com.f4.fqs.springSdk.sdk.FQSSdkImpl
+com.f4.fqs.sdk.spring.FQSAutoConfiguration

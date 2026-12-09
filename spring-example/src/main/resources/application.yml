@@ -4,6 +4,18 @@ spring:
 
 f4:
   fqs:
-    serverUrl: http://localhost:19091 # FQS gateway URL
-    secretKey: ${FQS_SECRET_KEY} # Issued once when the queue is created. Do not commit it
-    queueId: 1 # Please enter the queueId returned when you created the queue
+    server-url: http://localhost:19091 # FQS gateway URL
+    # startup-check: fail-on-invalid-key # off | warn | fail-on-invalid-key (default)
+
+    # One queue: an FQSSdk bean is created
+    secret-key: ${FQS_SECRET_KEY} # Issued once when the queue is created. Do not commit it
+    queue-id: 1 # The queueId returned when you created the queue
+
+    # Several queues: inject FQSQueues and call queues.get("concert")
+    # queues:
+    #   concert:
+    #     queue-id: 1
+    #     secret-key: ${FQS_CONCERT_KEY}
+    #   sports:
+    #     queue-id: 2
+    #     secret-key: ${FQS_SPORTS_KEY}

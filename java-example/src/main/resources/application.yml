@@ -4,6 +4,6 @@ spring:
 
 f4:
   fqs:
-    serverUrl: http://localhost:19091 # FQS gateway URL
-    secretKey: ${FQS_SECRET_KEY} # Issued once when the queue is created. Do not commit it
-    queueId: 1 # Please enter the queueId returned when you created the queue
+    server-url: http://localhost:19091 # FQS gateway URL
+    secret-key: ${FQS_SECRET_KEY} # Issued once when the queue is created. Do not commit it
+    queue-id: 1 # The queueId returned when you created the queue

@@ -7,7 +7,7 @@
 
 ## 🏃‍♂️‍➡️ Getting Started
 - First, create a queue through the FQS service.
-- Store the name of the created queue and the issued SecretKey locally. **Never expose these externally!**
+- Store the queueId of the created queue and the issued SecretKey locally. **Never expose these externally!**
 
 ```gradle
 repositories {
@@ -24,117 +24,109 @@ dependencies {
 - Replace the ${version} variable with the desired version number!
 - Since it is distributed via Jitpack, the `maven { url 'https://jitpack.io' }` step is essential.
 
+### Structure
+- `java-sdk` is the core. It has every feature and depends only on Jackson.
+- `spring-sdk` is a thin Spring Boot auto-configuration on top of `java-sdk`. It reads `f4.fqs.*` and creates the beans. Adding `spring-sdk` brings `java-sdk` with it, so the classes below are the same in both.
+
 ### Java-SDK
-- An example code is implemented using the Spring framework in a Java-based environment.
-  - Other frameworks are not yet included due to inexperience.
 ```java
-@Configuration
-public class FQSConfig {
+FQSClient client = FQSClient.builder()
+        .serverUrl("https://fqs.example.com")   // or system property fqs.server-url / env FQS_SERVER_URL
+        // .connectTimeout(Duration.ofSeconds(3)) // optional (default 3s)
+        // .requestTimeout(Duration.ofSeconds(5)) // optional (default 5s)
+        // .startupCheck(StartupCheck.WARN)       // optional (default FAIL_ON_INVALID_KEY)
+        .build();
 
-    @Value("${f4.fqs.serverUrl}")
-    private String serverUrl;
-
-    @Value("${f4.fqs.secretKey}")
-    private String secretKey;
-
-    @Value("${f4.fqs.queueId}")
-    private long queueId;
-
-    /**
-     * Creates a bean of type FQSSdk.
-     *
-     * This method initializes an instance of FQSSdkImpl by using the configuration
-     * values (secretKey and queueId) injected from the application properties.
-     *
-     * The FQSSdkImpl is initialized with a singleton instance of FQSSdkConfig,
-     * ensuring that the SDK is properly configured for use throughout the application.
-     *
-     * @return an instance of FQSSdk configured with the provided secret key and queue name
-     */
-    @Bean
-    public FQSSdk fqsSdk() {
-        // Creates an instance of FQSSdkImpl using the FQSSdkConfig with injected properties
-        return new FQSSdkImpl(FQSSdkConfig.getInstance(serverUrl, secretKey, queueId));
-    }
-}
+// One FQSSdk per queue. Several queues in one JVM are fine; share one FQSClient for the same server.
+FQSSdk concert = client.queue(42L, System.getenv("FQS_CONCERT_KEY"));
+FQSSdk sports  = client.queue(43L, System.getenv("FQS_SPORTS_KEY"));
 ```
-- In Spring Boot, you can inject the queueId and secretKey as variables from the `application.yml` or `application.properties` file.
-  - Ensure that these values are not exposed externally in any other frameworks.
-- The FQSSdk is designed to be registered as a Bean, making it easy to use through dependency injection in your business logic.
+- `FQSClient` and `FQSSdk` are thread-safe. Create them once and register them as beans (see `java-example`).
+- Never commit the secret key. Inject it from an environment variable or a secret store.
 
 ### Spring-SDK
-- A Spring Boot-based SDK has also been implemented.
-- It has been developed with minimal dependencies to reduce external influences.
-
 > application.yml
 ```yaml
 f4:
   fqs:
-    serverUrl: ${FQS_SERVER_URL} # FQS gateway URL (default: http://localhost:19091)
-    secretKey: ${SECRET_KEY} # Please enter the issued secret key here
-    # connectTimeout: 3s  # optional (default 3s)
-    # requestTimeout: 5s  # optional (default 5s)
-    queueId: ${QUEUE_ID} # Please enter the queueId returned when you created the queue
-```
-> application.properties
-```properties
-f4.fqs.serverUrl=${FQS_SERVER_URL} # FQS gateway URL (default: http://localhost:19091)
-f4.fqs.secretKey=${SECRET_KEY} # Please enter the issued secret key here
-f4.fqs.queueId=${QUEUE_ID} # Please enter the queueId returned when you created the queue
-```
+    server-url: ${FQS_SERVER_URL}   # FQS gateway URL (default: http://localhost:19091)
+    # connect-timeout: 3s           # optional
+    # request-timeout: 5s           # optional
+    # startup-check: fail-on-invalid-key   # off | warn | fail-on-invalid-key (default)
 
-- You can configure the application files according to your preferences.
-- However, make sure to maintain the hierarchical structure for proper functioning.
+    # One queue: an FQSSdk bean is created
+    queue-id: ${QUEUE_ID}
+    secret-key: ${SECRET_KEY}
+
+    # Several queues: inject FQSQueues and call queues.get("concert")
+    queues:
+      concert:
+        queue-id: 42
+        secret-key: ${FQS_CONCERT_KEY}
+      sports:
+        queue-id: 43
+        secret-key: ${FQS_SPORTS_KEY}
+```
+- Beans: `FQSClient` (always), `FQSQueues` (always; the shorthand queue is named `default`), and `FQSSdk` when `f4.fqs.queue-id` is set.
+- Define your own `FQSClient` bean to override the client settings.
+
+### Startup check: the app starts even if FQS is down
+When a queue handle is created, the SDK asks FQS whether the key is valid. What happens on failure depends on `startupCheck`:
+
+| Mode | Wrong key / closed queue (401, 403) | FQS unreachable or other error |
+| --- | --- | --- |
+| `FAIL_ON_INVALID_KEY` (default) | fails at startup | logs a warning and starts |
+| `WARN` | logs a warning and starts | logs a warning and starts |
+| `OFF` | no request | no request |
+
+- A wrong key is a configuration bug, so it fails early. FQS being down should not take your service down with it; only queue calls fail (`FQSUnavailableException`) until FQS is back.
+- If you restart an app after its queue was closed, `FAIL_ON_INVALID_KEY` fails. Remove the setting for ended queues or use `WARN`.
+- `sdk.verify()` runs the same check on demand (for example from a health check).
 
 ### Example Code
 ```java
+@Service
 public class FQSSdkExample {
 
     private final FQSSdk fqsSdk;
 
-    /**
-     * Add an item to the queue.
-     *
-     * @return The identifier of the added item.
-     */
     public String addItemToQueue() {
-        // TODO: Add your custom logic here (e.g., prepare data to be added)
-        return fqsSdk.enqueue(); // Add item to the queue
+        return fqsSdk.enqueue();               // returns the ticket id (UUID)
     }
 
-    /**
-     * Consume items from the queue.
-     *
-     * @param size The number of items to consume.
-     * @return A list of consumed items.
-     */
     public List<String> consumeItemsFromQueue(Integer size) {
-        // TODO: Add your custom logic here (e.g., validate the number of items to consume)
-        return fqsSdk.dequeue(size); // Consume items from the queue
+        return fqsSdk.dequeue(size);           // admits up to `size` people, oldest first (null = server default 1)
     }
 
-    /**
-     * Retrieve the rank of a specific item in the queue.
-     *
-     * @param identifier The unique identifier of the item.
-     * @return WAITING with the number of people ahead and when to ask again, or ADMITTED.
-     */
     public QueueRank getQueueRank(UUID identifier) {
-        // TODO: Add your custom logic here (e.g., check if the item exists)
-        return fqsSdk.retrieveQueueRank(identifier); // Retrieve the rank of the specific item
+        return fqsSdk.retrieveQueueRank(identifier);
     }
 }
 ```
-- You can easily use the FQSSdk interface as shown above.
-- Feel free to add your own business logic before and after using FQSSdk for diverse functionalities.
 
-### Waiting for admission and handling errors
+### Waiting for admission
 - `retrieveQueueRank` returns `QueueRank{status, rank, pollAfterSeconds}`. `status` is `WAITING` or `ADMITTED`, `rank` is the number of people ahead, and `pollAfterSeconds` is how long to wait before asking again (2s near the front, 5s up to 1,000, 10s beyond).
-- `awaitAdmission(identifier, timeout[, onUpdate])` polls for you, following `pollAfterSeconds`. It blocks the calling thread, so call it from a worker thread. It throws `FQSTimeoutException` if the timeout passes (the user is still in line).
-- Every error is an `FQSException` with `getStatusCode()` and `getErrorCode()`. Subtypes tell the reason apart:
-  - `FQSAuthException`: 401/403. The secret key is missing or not valid for this queue (or the queue was closed).
-  - `FQSQueueClosedException`: the queue does not exist, has ended, or is not accepting right now (QUEUE_004, 005, 008).
-  - `FQSRateLimitedException`: the queue is full or too many requests (QUEUE_006, 429). Retry later.
+- `awaitAdmission(identifier, timeout[, onUpdate])` polls for you, following `pollAfterSeconds`.
+  - It blocks the calling thread, so call it from a worker thread, not a request thread.
+  - Temporary failures (FQS unreachable, queue busy) do not end the wait: it retries with backoff (1s, 2s, 4s ... up to 10s) until the timeout.
+  - Failures that waiting cannot fix (wrong key, closed queue, ticket not in queue) are thrown right away.
+  - If the timeout passes it throws `FQSAdmissionTimeoutException` (the user is still in line). `getLastRank()` has the last rank and `getCause()` the last error, if any.
+
+### Handling errors
+Every error is an `FQSException` with `getStatusCode()`, `getErrorCode()` and `isRetryable()`. Catch a subtype to handle a specific reason:
+
+| Exception | When | Retryable |
+| --- | --- | --- |
+| `FQSUnavailableException` | FQS unreachable: connection failure, timeout, 5xx | yes |
+| `FQSRateLimitedException` | queue is full or too many requests (QUEUE_006, 429) | yes |
+| `FQSAuthException` | secret key missing or not valid for this queue, or the queue was closed (401, 403) | no |
+| `FQSQueueClosedException` | queue does not exist, has ended, or is not accepting right now (QUEUE_004, 005, 008) | no |
+| `FQSNotInQueueException` | the ticket is not in the queue (QUEUE_001) | no |
+| `FQSAdmissionTimeoutException` | `awaitAdmission` timed out | - |
+| `FQSException` itself | anything else (bad request QUEUE_002/007, unreadable response) | no |
+
+- `enqueue` and `dequeue` are not idempotent. After a timeout the request may still have been applied, so retrying can create a second ticket or admit twice. `retrieveQueueRank` is always safe to retry.
+- Invalid settings (blank server URL, non-positive queue id, blank key) throw `IllegalArgumentException` instead.
 
 ## ❤️ Contributing
 - Interested in contributing to FQS-sdk? Follow these steps :)

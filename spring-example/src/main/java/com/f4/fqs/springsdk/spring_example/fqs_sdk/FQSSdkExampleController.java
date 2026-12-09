@@ -1,6 +1,6 @@
 package com.f4.fqs.springsdk.spring_example.fqs_sdk;
 
-import com.f4.fqs.springSdk.response.QueueRank;
+import com.f4.fqs.sdk.QueueRank;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 

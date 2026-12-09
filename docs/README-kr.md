@@ -6,7 +6,7 @@
 
 ## 🏃‍♂️‍➡️ 시작하기
 - 먼저 FQS 서비스를 통해서 대기열을 생성합니다.
-- 생성된 대기열의 이름과, 발급받은 SecretKey를 자신의 로컬에 저장합니다. 절대 외부로 노출되면 안됩니다!
+- 생성된 대기열의 queueId와 발급받은 SecretKey를 자신의 로컬에 저장합니다. 절대 외부로 노출되면 안됩니다!
 
 ```gradle
 repositories {
@@ -23,117 +23,109 @@ dependencies {
 - ${verison} 변수에는 자신이 원하는 버전 정보를 입력해주세요!
 - Jitpack 기반으로 배포되었기에 `maven { url 'https://jitpack.io' }` 과정이 꼭 필요합니다.
 
+### 구조
+- `java-sdk` 가 코어예요. 모든 기능이 여기 있고, 의존성은 Jackson 하나예요.
+- `spring-sdk` 는 `java-sdk` 위의 얇은 Spring Boot 자동 구성이에요. `f4.fqs.*` 설정을 읽어 빈을 만들어 줘요. `spring-sdk` 를 추가하면 `java-sdk` 가 같이 들어오기 때문에, 아래 클래스는 두 모듈에서 똑같아요.
+
 ### Java-SDK
-- Java 기반의 Framework 중 Spring을 사용해서 예제 코드를 구현했습니다.
-  - 다른 Framework는 아직 미숙해서 추가되지 않았습니다..
 ```java
-@Configuration
-public class FQSConfig {
+FQSClient client = FQSClient.builder()
+        .serverUrl("https://fqs.example.com")   // 또는 시스템 프로퍼티 fqs.server-url / 환경변수 FQS_SERVER_URL
+        // .connectTimeout(Duration.ofSeconds(3)) // 선택 (기본 3초)
+        // .requestTimeout(Duration.ofSeconds(5)) // 선택 (기본 5초)
+        // .startupCheck(StartupCheck.WARN)       // 선택 (기본 FAIL_ON_INVALID_KEY)
+        .build();
 
-    @Value("${f4.fqs.serverUrl}")
-    private String serverUrl;
-
-    @Value("${f4.fqs.secretKey}")
-    private String secretKey;
-
-    @Value("${f4.fqs.queueId}")
-    private long queueId;
-
-    /**
-     * Creates a bean of type FQSSdk.
-     *
-     * This method initializes an instance of FQSSdkImpl by using the configuration
-     * values (secretKey and queueId) injected from the application properties.
-     *
-     * The FQSSdkImpl is initialized with a singleton instance of FQSSdkConfig,
-     * ensuring that the SDK is properly configured for use throughout the application.
-     *
-     * @return an instance of FQSSdk configured with the provided secret key and queue name
-     */
-    @Bean
-    public FQSSdk fqsSdk() {
-        // Creates an instance of FQSSdkImpl using the FQSSdkConfig with injected properties
-        return new FQSSdkImpl(FQSSdkConfig.getInstance(serverUrl, secretKey, queueId));
-    }
-}
+// 큐마다 FQSSdk 하나. 한 JVM 에서 여러 큐를 써도 되고, 서버가 같으면 FQSClient 하나를 같이 써요.
+FQSSdk concert = client.queue(42L, System.getenv("FQS_CONCERT_KEY"));
+FQSSdk sports  = client.queue(43L, System.getenv("FQS_SPORTS_KEY"));
 ```
-- Spring Boot 기준으로 `application.yml` 또는 `application.properties` 파일에서 변수로 주입받은 자신의 대기열 이름과, SecretKey를 변수로 주입받습니다.
-  - 다른 Framework 에서도 해당 대기열 이름과, SecretKey가 외부로 노출되지 않도록 주의해주세요.
-- 위의 예시처럼 FQSSdk 를 Bean으로 등록하고, 자신의 비즈니스 로직에서 의존성 주입을 통해 쉽게 사용될 수 있도록 설계되었습니다.
+- `FQSClient` 와 `FQSSdk` 는 스레드 안전해요. 한 번 만들어 빈으로 등록해 쓰세요 (`java-example` 참고).
+- secretKey 는 절대 커밋하지 말고 환경변수나 시크릿 저장소로 주입하세요.
 
 ### Spring-SDK
-- Spring Boot 기반의 SDK도 구현되었습니다.
-- 최소한의 의존성으로 구현되었기에 외부에서 받는 영향을 줄였습니다.
-
 > application.yml
 ```yaml
 f4:
   fqs:
-    serverUrl: ${FQS_SERVER_URL} # FQS gateway URL (default: http://localhost:19091)
-    secretKey: ${SECRET_KEY} # Please enter the issued secret key here
-    # connectTimeout: 3s  # optional (default 3s)
-    # requestTimeout: 5s  # optional (default 5s)
-    queueId: ${QUEUE_ID} # 큐를 만들 때 받은 queueId
-```
-> application.properties
-```properties
-f4.fqs.serverUrl=${FQS_SERVER_URL} # FQS gateway URL (default: http://localhost:19091)
-f4.fqs.secretKey=${SECRET_KEY} # Please enter the issued secret key here
-f4.fqs.queueId=${QUEUE_ID} # 큐를 만들 때 받은 queueId
-```
+    server-url: ${FQS_SERVER_URL}   # FQS 게이트웨이 주소 (기본: http://localhost:19091)
+    # connect-timeout: 3s           # 선택
+    # request-timeout: 5s           # 선택
+    # startup-check: fail-on-invalid-key   # off | warn | fail-on-invalid-key (기본)
 
-- 각자의 선호에 맞게 application 파일을 구성하면 됩니다.
-- 대신 해당 계층구조를 지켜야 올바른 작동이 가능합니다.
+    # 큐가 하나면: FQSSdk 빈이 생겨요
+    queue-id: ${QUEUE_ID}
+    secret-key: ${SECRET_KEY}
+
+    # 큐가 여러 개면: FQSQueues 를 주입받아 queues.get("concert")
+    queues:
+      concert:
+        queue-id: 42
+        secret-key: ${FQS_CONCERT_KEY}
+      sports:
+        queue-id: 43
+        secret-key: ${FQS_SPORTS_KEY}
+```
+- 만들어지는 빈: `FQSClient`(항상), `FQSQueues`(항상, 단축 설정의 큐는 `default` 라는 이름), `FQSSdk`(`f4.fqs.queue-id` 를 설정했을 때).
+- 클라이언트 설정을 바꾸고 싶으면 `FQSClient` 빈을 직접 정의하면 그걸 써요.
+
+### 시작 확인: FQS 가 내려가 있어도 앱은 떠요
+큐 핸들을 만들 때 SDK 가 FQS 에 키가 맞는지 물어봐요. 실패했을 때 어떻게 할지는 `startupCheck` 로 정해요.
+
+| 모드 | 키가 틀림 / 닫힌 큐 (401, 403) | FQS 에 닿지 않음, 그 밖의 오류 |
+| --- | --- | --- |
+| `FAIL_ON_INVALID_KEY` (기본) | 기동 실패 | 경고 로그 후 기동 |
+| `WARN` | 경고 로그 후 기동 | 경고 로그 후 기동 |
+| `OFF` | 요청 안 함 | 요청 안 함 |
+
+- 틀린 키는 설정 버그라서 일찍 터뜨려요. FQS 장애 때문에 고객 서비스까지 죽을 이유는 없어서, 이때는 대기열 호출만 `FQSUnavailableException` 으로 실패하고 FQS 가 돌아오면 그대로 동작해요.
+- 큐가 닫힌 뒤에 앱을 재시작하면 `FAIL_ON_INVALID_KEY` 에서 실패해요. 끝난 큐의 설정은 지우거나 `WARN` 을 쓰세요.
+- 같은 확인을 `sdk.verify()` 로 언제든 할 수 있어요 (예: 헬스 체크).
 
 ### Example Code
 ```java
+@Service
 public class FQSSdkExample {
 
     private final FQSSdk fqsSdk;
 
-    /**
-     * Add an item to the queue.
-     *
-     * @return The identifier of the added item.
-     */
     public String addItemToQueue() {
-        // TODO: Add your custom logic here (e.g., prepare data to be added)
-        return fqsSdk.enqueue(); // Add item to the queue
+        return fqsSdk.enqueue();               // 대기표 식별자(UUID)
     }
 
-    /**
-     * Consume items from the queue.
-     *
-     * @param size The number of items to consume.
-     * @return A list of consumed items.
-     */
     public List<String> consumeItemsFromQueue(Integer size) {
-        // TODO: Add your custom logic here (e.g., validate the number of items to consume)
-        return fqsSdk.dequeue(size); // Consume items from the queue
+        return fqsSdk.dequeue(size);           // 앞에서부터 size 명 입장 (null 이면 서버 기본값 1명)
     }
 
-    /**
-     * Retrieve the rank of a specific item in the queue.
-     *
-     * @param identifier The unique identifier of the item.
-     * @return WAITING with the number of people ahead and when to ask again, or ADMITTED.
-     */
     public QueueRank getQueueRank(UUID identifier) {
-        // TODO: Add your custom logic here (e.g., check if the item exists)
-        return fqsSdk.retrieveQueueRank(identifier); // Retrieve the rank of the specific item
+        return fqsSdk.retrieveQueueRank(identifier);
     }
 }
 ```
-- 위 처럼 FQSSdk 인터페이스를 주입받아 쉽게 사용할 수 있습니다.
-- FQSSdk 전/후로 각자에 맞는 비즈니스 로직을 추가해서 다양하게 사용 가능합니다.
 
-### 입장 기다리기와 에러 처리
-- `retrieveQueueRank`는 `QueueRank{status, rank, pollAfterSeconds}`를 돌려줘요. `status`는 `WAITING` 또는 `ADMITTED`, `rank`는 앞에 있는 사람 수, `pollAfterSeconds`는 다음 조회까지 기다릴 초예요 (앞쪽 2초, 1,000명까지 5초, 그 뒤 10초).
-- `awaitAdmission(identifier, timeout[, onUpdate])`이 `pollAfterSeconds`를 따라 대신 폴링해 줘요. 호출한 스레드를 막으니 작업 스레드에서 부르세요. 시간이 지나면 `FQSTimeoutException`을 던져요 (대기열에서 빠진 건 아니에요).
-- 모든 에러는 `FQSException`이고 `getStatusCode()`, `getErrorCode()`로 원인을 볼 수 있어요. 하위 타입으로 사유를 나눠요:
-  - `FQSAuthException`: 401/403. secretKey가 없거나 이 큐의 키가 아니에요 (큐가 닫혀도 이렇게 와요).
-  - `FQSQueueClosedException`: 큐가 없거나 끝났거나 지금은 받지 않아요 (QUEUE_004, 005, 008).
-  - `FQSRateLimitedException`: 대기열이 가득 찼거나 요청이 많아요 (QUEUE_006, 429). 잠시 뒤 다시 시도하세요.
+### 입장 기다리기
+- `retrieveQueueRank` 는 `QueueRank{status, rank, pollAfterSeconds}` 를 돌려줘요. `status` 는 `WAITING` 또는 `ADMITTED`, `rank` 는 내 앞에 있는 사람 수, `pollAfterSeconds` 는 다음 조회까지 기다릴 시간이에요 (앞쪽 2초, 1,000명까지 5초, 그 뒤 10초).
+- `awaitAdmission(identifier, timeout[, onUpdate])` 이 `pollAfterSeconds` 를 따라 대신 물어봐요.
+  - 호출한 스레드를 막으니 요청 처리 스레드가 아니라 작업 스레드에서 부르세요.
+  - 일시적인 실패(FQS 에 닿지 않음, 대기열 붐빔)로는 기다림이 끝나지 않아요. 1초, 2초, 4초 ... 최대 10초 간격으로 시간 안에서 다시 물어요.
+  - 기다려도 나아지지 않는 실패(틀린 키, 닫힌 큐, 대기열에 없는 대기표)는 바로 던져요.
+  - 시간이 지나면 `FQSAdmissionTimeoutException` 을 던져요 (사용자는 아직 줄에 있어요). `getLastRank()` 에 마지막 순번, `getCause()` 에 마지막 오류가 있어요.
+
+### 에러 처리
+모든 에러는 `FQSException` 이고 `getStatusCode()`, `getErrorCode()`, `isRetryable()` 을 가져요. 사유별로 처리하려면 하위 타입을 잡으세요.
+
+| 예외 | 언제 | 재시도 |
+| --- | --- | --- |
+| `FQSUnavailableException` | FQS 에 닿지 않음: 연결 실패, 타임아웃, 5xx | 가능 |
+| `FQSRateLimitedException` | 대기열이 가득 참, 요청이 너무 많음 (QUEUE_006, 429) | 가능 |
+| `FQSAuthException` | secretKey 가 없거나 이 큐의 키가 아님, 또는 큐가 닫힘 (401, 403) | 불가 |
+| `FQSQueueClosedException` | 큐가 없거나 끝났거나 지금은 받지 않음 (QUEUE_004, 005, 008) | 불가 |
+| `FQSNotInQueueException` | 대기표가 대기열에 없음 (QUEUE_001) | 불가 |
+| `FQSAdmissionTimeoutException` | `awaitAdmission` 시간 초과 | - |
+| `FQSException` 그대로 | 그 밖 (잘못된 요청 QUEUE_002/007, 해석할 수 없는 응답) | 불가 |
+
+- `enqueue`, `dequeue` 는 멱등하지 않아요. 타임아웃이 나도 서버에서는 처리됐을 수 있어서, 다시 보내면 대기표가 두 장 생기거나 두 번 입장 처리될 수 있어요. `retrieveQueueRank` 는 언제 다시 보내도 안전해요.
+- 설정 값이 잘못되면(빈 서버 주소, 0 이하의 queueId, 빈 키) `IllegalArgumentException` 이에요.
 
 ## ❤️ 기여하기
 - FQS-sdk에 기여하고 싶으신가요? 다음 단계를 따라주세요 :)

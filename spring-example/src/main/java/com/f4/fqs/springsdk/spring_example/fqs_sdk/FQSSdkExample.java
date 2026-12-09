@@ -1,7 +1,7 @@
 package com.f4.fqs.springsdk.spring_example.fqs_sdk;
 
-import com.f4.fqs.springSdk.response.QueueRank;
-import com.f4.fqs.springSdk.sdk.FQSSdk;
+import com.f4.fqs.sdk.QueueRank;
+import com.f4.fqs.sdk.FQSSdk;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
