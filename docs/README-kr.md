@@ -1,8 +1,9 @@
-## 🐥 [FQS](https://github.com/kimgunwooo/FQS-flexible-queue-service) SDK
+## 🐥 [FQS](https://github.com/J0minsu/FQS-flexible-queue-service) SDK
 - FQS를 편리하게 사용하기 위한 SDK 입니다.
 - Java-sdk는 Java 17 버전으로 작성되었습니다.
 - Spring-sdk는 Java 17, Spring Boot 3.3.4 버전으로 작성되었습니다.
 - SDK 자체에서 외부 의존성에 대해 격리하고자 최대한 적은 의존성으로 구현되었습니다.
+- 이 프로젝트는 kimgunwooo님과 F4 팀이 함께 만든 팀 프로젝트([원본 레포](https://github.com/kimgunwooo/FQS-sdk))에서 출발했고, 지금은 J0minsu가 이어서 개인적으로 개선하고 있습니다.
 
 ## 🏃‍♂️‍➡️ 시작하기
 - 먼저 FQS 서비스를 통해서 대기열을 생성합니다.
@@ -15,12 +16,15 @@ repositories {
 }
 
 dependencies {
-    implementation 'com.github.kimgunwooo:FQS-sdk:${version}'
+    // Spring Boot 앱: spring-sdk (java-sdk 가 같이 들어와요)
+    implementation 'com.github.J0minsu.FQS-sdk:spring-sdk:${version}'
+    // 순수 Java 앱: java-sdk 만
+    // implementation 'com.github.J0minsu.FQS-sdk:java-sdk:${version}'
     ...
 }
 ```
 - 다음과 같은 `build.gradle` 설정을 통해 해당 SDK를 사용할 수 있습니다.
-- ${verison} 변수에는 자신이 원하는 버전 정보를 입력해주세요!
+- ${version} 자리에는 [J0minsu/FQS-sdk](https://github.com/J0minsu/FQS-sdk/tags)의 태그(또는 커밋 해시, `master-SNAPSHOT`)를 넣어 주세요!
 - Jitpack 기반으로 배포되었기에 `maven { url 'https://jitpack.io' }` 과정이 꼭 필요합니다.
 
 ### 구조

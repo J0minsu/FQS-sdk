@@ -4,8 +4,11 @@ plugins {
 }
 
 allprojects {
-    group = 'com.f4.fqs'
-    version = '1.0.0'
+    // JitPack 이 멀티모듈을 내보내는 좌표(com.github.{사용자}.{레포}:{모듈}:{태그})와 맞춰요.
+    // 그래야 spring-sdk 의 POM 이 가리키는 java-sdk 좌표를 JitPack 에서 그대로 찾을 수 있어요.
+    group = 'com.github.J0minsu.FQS-sdk'
+    // JitPack 은 빌드할 때 VERSION 환경변수에 태그(또는 커밋)를 넣어 줘요. 로컬 빌드는 기본값을 써요.
+    version = System.getenv('VERSION') ?: '1.0.0'
 }
 
 subprojects {
@@ -13,6 +16,11 @@ subprojects {
 
     repositories {
         mavenCentral()
+    }
+
+    // 테스트 메서드 이름이 한글이에요. 빌드 머신(JitPack 등) 로케일과 상관없이 UTF-8 로 컴파일해요.
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
     }
 
     // 배포할 모듈에 대해서만 publishing 설정
@@ -26,7 +34,7 @@ subprojects {
                     pom {
                         name = project.name
                         description = "Description of ${project.name}"
-                        url = 'https://github.com/kimgunwooo/FQS-sdk'
+                        url = 'https://github.com/J0minsu/FQS-sdk'
                         licenses {
                             license {
                                 name = 'The Apache License, Version 2.0'
