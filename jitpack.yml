@@ -1,13 +1,7 @@
 jdk:
   - openjdk17
 
-before_install:
-  - sdk install java 17.0.2-zulu
-  - sdk use java 17.0.2-zulu
-  - sdk install maven
-  - mvn -v
-
-build:
-  commands:
-    - chmod +x ./gradlew
-    - ./gradlew clean build publish
+# JitPack 은 ~/.m2/repository 에 들어온 산출물만 가져가요. 그래서 publish 가 아니라 publishToMavenLocal 이에요.
+install:
+  - chmod +x ./gradlew
+  - ./gradlew build publishToMavenLocal

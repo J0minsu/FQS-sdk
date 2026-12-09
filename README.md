@@ -1,9 +1,9 @@
-## 🐥 [FQS](https://github.com/kimgunwooo/FQS-flexible-queue-service) SDK
+## 🐥 [FQS](https://github.com/J0minsu/FQS-flexible-queue-service) SDK
 - This SDK is designed to facilitate the use of FQS.
 - The Java SDK is written for Java version 17.
 - The Spring SDK is implemented for Java version 17 and Spring Boot version 3.3.4.
 - To isolate external dependencies, the SDK has been implemented with minimal dependencies.
-- 한국어 버전은 [여기](https://github.com/kimgunwooo/FQS-sdk/blob/master/docs/README-kr.md)
+- 한국어 버전은 [여기](https://github.com/J0minsu/FQS-sdk/blob/master/docs/README-kr.md)
 
 ## 🏃‍♂️‍➡️ Getting Started
 - First, create a queue through the FQS service.
@@ -16,12 +16,15 @@ repositories {
 }
 
 dependencies {
-    implementation 'com.github.kimgunwooo:FQS-sdk:${version}'
+    // Spring Boot app: spring-sdk (java-sdk comes with it)
+    implementation 'com.github.J0minsu.FQS-sdk:spring-sdk:${version}'
+    // Plain Java app: java-sdk only
+    // implementation 'com.github.J0minsu.FQS-sdk:java-sdk:${version}'
     ...
 }
 ```
 - You can use the SDK with the above `build.gradle` configuration.
-- Replace the ${version} variable with the desired version number!
+- Replace the ${version} variable with a tag of [J0minsu/FQS-sdk](https://github.com/J0minsu/FQS-sdk/tags) (or a commit hash, or `master-SNAPSHOT`).
 - Since it is distributed via Jitpack, the `maven { url 'https://jitpack.io' }` step is essential.
 
 ### Structure
