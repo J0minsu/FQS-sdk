@@ -1,7 +1,7 @@
 package com.f4.fqs.javasdk.java_example;
 
-import com.f4.fqs.javaSdk.response.QueueRank;
-import com.f4.fqs.javaSdk.sdk.FQSSdk;
+import com.f4.fqs.sdk.QueueRank;
+import com.f4.fqs.sdk.FQSSdk;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

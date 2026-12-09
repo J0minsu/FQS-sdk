@@ -1,9 +1,8 @@
 plugins {
-    id 'java'
+    id 'java-library'
+    // 가짜 FQS 서버(FakeFqsServer)를 spring-sdk 테스트와 같이 쓰려고 test fixtures 로 둬요. 배포물에는 넣지 않아요.
+    id 'java-test-fixtures'
 }
-
-group = 'com.f4.fqs.javaSdk'
-version = 'unspecified'
 
 java {
     toolchain {
@@ -11,17 +10,18 @@ java {
     }
 }
 
-repositories {
-    mavenCentral()
-}
-
 dependencies {
     implementation 'com.fasterxml.jackson.core:jackson-databind:2.18.0'
+
     testImplementation platform('org.junit:junit-bom:5.10.0')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testImplementation 'org.assertj:assertj-core:3.26.3'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
+
+// test fixtures 는 테스트에서만 쓰고 배포(jitpack)에는 내보내지 않아요.
+components.java.withVariantsFromConfiguration(configurations.testFixturesApiElements) { skip() }
+components.java.withVariantsFromConfiguration(configurations.testFixturesRuntimeElements) { skip() }
 
 test {
     useJUnitPlatform()

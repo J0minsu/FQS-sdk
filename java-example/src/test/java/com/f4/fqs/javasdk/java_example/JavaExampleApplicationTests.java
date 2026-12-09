@@ -1,20 +1,27 @@
 package com.f4.fqs.javasdk.java_example;
 
+import com.f4.fqs.sdk.FQSSdk;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 /**
- * 빈 구성만 확인해요. SDK 빈은 만들 때 FQS 서버에 키 확인 요청을 보내서, 지연 초기화로 서버 없이도 돌게 해요.
- * (예전에는 FQS 서버가 떠 있지 않으면 항상 실패했어요)
+ * FQS 서버가 없어도 앱이 뜨는지 확인해요. 아무도 듣지 않는 포트를 주면 시작 확인이 연결 실패로 끝나고,
+ * 기본 설정(FAIL_ON_INVALID_KEY)은 경고만 남기고 계속해요. (예전에는 지연 초기화로 우회해야 했어요)
  */
 @SpringBootTest(properties = {
-        "spring.main.lazy-initialization=true",
+        "f4.fqs.server-url=http://127.0.0.1:1",
         "FQS_SECRET_KEY=test-only-key"
 })
 class JavaExampleApplicationTests {
 
-	@Test
-	void contextLoads() {
-	}
+	@Autowired
+	FQSSdk fqsSdk;
 
+	@Test
+	void FQS가_없어도_컨텍스트가_뜬다() {
+		assertThat(fqsSdk.queueId()).isEqualTo(1L);
+	}
 }
